@@ -1,0 +1,80 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches:
+      - ios-build
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-ios:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain (aarch64-apple-ios)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-ios
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Build Rust static library for iOS (arm64)
+        working-directory: sc_studio
+        env:
+          IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+        run: |
+          cargo rustc --lib --release --target aarch64-apple-ios --crate-type staticlib
+          mkdir -p ios/libs
+          cp target/aarch64-apple-ios/release/libsc_studio.a ios/libs/libsc_studio.a
+          ls -lh ios/libs/libsc_studio.a
+
+      - name: Generate Xcode project & build unsigned .app
+        working-directory: sc_studio/ios
+        run: |
+          xcodegen generate
+          xcodebuild \
+            -project SCStudio.xcodeproj \
+            -scheme SCStudio \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package SCStudio-2.0.4-ios.ipa
+        run: |
+          mkdir -p dist/Payload
+          cp -R sc_studio/ios/build/Build/Products/Release-iphoneos/SCStudio.app dist/Payload/SCStudio.app
+          cd dist
+          zip -r -y "${{ github.workspace }}/SCStudio-2.0.4-ios.ipa" Payload
+          ls -lh "${{ github.workspace }}/SCStudio-2.0.4-ios.ipa"
+
+      - name: Upload IPA workflow artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SCStudio-ios-ipa
+          path: SCStudio-2.0.4-ios.ipa
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v2.0.4-ios"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" SCStudio-2.0.4-ios.ipa --clobber
+          else
+            gh release create "$TAG" SCStudio-2.0.4-ios.ipa \
+              --title "SC Studio iOS 2.0.4 (Personal Use)" \
+              --notes "Unsigned iOS arm64 IPA (iOS 15.0+). Install via Sideloadly, AltStore, or SideStore." \
+              --target "${{ github.ref_name }}"
+          fi

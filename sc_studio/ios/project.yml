@@ -1,0 +1,48 @@
+name: SCStudio
+options:
+  bundleIdPrefix: com.scstudio
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+
+settings:
+  base:
+    IPHONEOS_DEPLOYMENT_TARGET: "15.0"
+    SWIFT_VERSION: "5.0"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ENABLE_BITCODE: "NO"
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+    CODE_SIGN_IDENTITY: ""
+
+targets:
+  SCStudio:
+    type: application
+    platform: iOS
+    deploymentTarget: "15.0"
+    sources:
+      - path: SCStudio
+    settings:
+      base:
+        PRODUCT_NAME: SCStudio
+        PRODUCT_BUNDLE_IDENTIFIER: com.scstudio.app
+        INFOPLIST_FILE: SCStudio/Info.plist
+        MARKETING_VERSION: "2.0.4"
+        CURRENT_PROJECT_VERSION: "5"
+        SWIFT_OBJC_BRIDGING_HEADER: SCStudio/SCStudioBridge.h
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        LIBRARY_SEARCH_PATHS:
+          - "$(inherited)"
+          - "$(PROJECT_DIR)/libs"
+        OTHER_LDFLAGS:
+          - "$(inherited)"
+          - "-lsc_studio"
+          - "-lresolv"
+          - "-lz"
+    dependencies:
+      - sdk: WebKit.framework
+      - sdk: AVFoundation.framework
+      - sdk: CoreMedia.framework
+      - sdk: Security.framework
+      - sdk: SystemConfiguration.framework
+      - sdk: UniformTypeIdentifiers.framework

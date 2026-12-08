@@ -1,0 +1,10 @@
+target/
+sc_studio/target/
+sc_studio/ios/build/
+sc_studio/ios/libs/
+sc_studio/ios/SCStudio.xcodeproj/
+*.ipa
+*.apk
+*.jks
+*.keystore
+.DS_Store
